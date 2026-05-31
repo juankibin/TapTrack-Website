@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Icebreaker Card Picker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --accent3: #06b6d4;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --card-back: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+      --card-front: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+      --green: #22c55e;
+      --red: #ef4444;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      text-align: center;
+      padding: 2.5rem 1rem 1.5rem;
+      position: relative;
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; width: 100%; max-width: 860px; padding: 0 1rem 3rem; animation: fadeIn 0.4s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Setup Screen ── */
+    .setup-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 2rem;
+      border: 1px solid rgba(255,255,255,0.07);
+    }
+    .setup-card h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text); }
+    .input-row { display: flex; gap: 0.75rem; margin-bottom: 1rem; }
+    .input-row input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-row input:focus { border-color: var(--accent); }
+    .input-row input::placeholder { color: var(--muted); }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--accent); color: var(--accent); }
+    .btn-danger  { background: transparent; border: 1.5px solid var(--red); color: var(--red); padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+    .btn-lg { padding: 0.9rem 2.5rem; font-size: 1.05rem; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .people-list { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.5rem; min-height: 2.5rem; }
+    .person-chip {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 100px;
+      padding: 0.4rem 0.75rem 0.4rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .person-chip .avatar {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700;
+      color: #fff;
+    }
+    .person-chip button {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 1rem; line-height: 1;
+      transition: color 0.15s;
+      padding: 0;
+    }
+    .person-chip button:hover { color: var(--red); }
+
+    .setup-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .setup-footer .count { color: var(--muted); font-size: 0.88rem; }
+
+    /* ── Pick Screen ── */
+    .turn-banner {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.75rem;
+      margin-bottom: 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .turn-banner .who {
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .turn-banner .avatar-lg {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .turn-banner .name-block .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .turn-banner .name-block .name  { font-size: 1.15rem; font-weight: 700; }
+    .progress-dots { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .progress-dots span {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--surface2);
+      border: 1.5px solid rgba(255,255,255,0.12);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .progress-dots span.done  { background: var(--green); border-color: var(--green); }
+    .progress-dots span.active{ background: var(--accent); border-color: var(--accent); }
+
+    /* ── Card Grid ── */
+    .deck-hint { text-align: center; color: var(--muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card-slot {
+      perspective: 900px;
+      aspect-ratio: 2/3;
+    }
+    .card-inner {
+      width: 100%; height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(.4,0,.2,1);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .card-slot.flipped .card-inner { transform: rotateY(180deg); }
+    .card-slot.taken .card-inner   { cursor: default; }
+    .card-slot.facedown:not(.taken) .card-inner:hover { transform: rotateY(-8deg) scale(1.04); box-shadow: 0 8px 32px rgba(99,102,241,0.35); }
+
+    .card-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      padding: 0.75rem;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .card-back {
+      background: var(--card-back);
+      overflow: hidden;
+    }
+    .card-back::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0, rgba(255,255,255,0.04) 1px, transparent 0, transparent 50%);
+      background-size: 8px 8px;
+    }
+    .card-back-icon {
+      font-size: 2.2rem;
+      position: relative; z-index: 1;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
+    }
+    .card-front {
+      background: var(--card-front);
+      transform: rotateY(180deg);
+      flex-direction: column;
+      gap: 0.5rem;
+      border: 1px solid rgba(99,102,241,0.35);
+    }
+    .card-front .q-text {
+      font-size: 0.78rem;
+      font-weight: 500;
+      line-height: 1.45;
+      text-align: center;
+      color: var(--text);
+    }
+    .card-front .q-icon { font-size: 1.2rem; }
+    .card-front .owner {
+      font-size: 0.65rem;
+      color: var(--accent3);
+      font-weight: 600;
+      text-align: center;
+      margin-top: auto;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    /* ── Result Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.show { display: flex; animation: fadeIn 0.25s ease; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      max-width: 480px;
+      width: 100%;
+      padding: 2rem;
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+      animation: popIn 0.35s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal .big-emoji { font-size: 3rem; margin-bottom: 0.75rem; }
+    .modal .picker-name { font-size: 0.85rem; color: var(--accent3); font-weight: 600; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .modal .question    { font-size: 1.25rem; font-weight: 700; line-height: 1.5; margin-bottom: 1.5rem; }
+    .modal .hint        { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .modal .modal-btns  { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+
+    /* ── Done Screen ── */
+    .done-screen { text-align: center; padding: 3rem 1rem; }
+    .done-screen .trophy { font-size: 4rem; margin-bottom: 1rem; }
+    .done-screen h2 { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .done-screen p  { color: var(--muted); margin-bottom: 2rem; }
+    .recap-list { max-width: 520px; margin: 0 auto 2rem; text-align: left; }
+    .recap-item {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+    .recap-item .avatar-sm {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .recap-item .recap-q  { font-size: 0.88rem; font-weight: 500; }
+    .recap-item .recap-who { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* ── Avatar colors ── */
+    .color-0 { background: #6366f1; }
+    .color-1 { background: #ec4899; }
+    .color-2 { background: #f59e0b; }
+    .color-3 { background: #10b981; }
+    .color-4 { background: #06b6d4; }
+    .color-5 { background: #8b5cf6; }
+    .color-6 { background: #ef4444; }
+    .color-7 { background: #84cc16; }
+
+    @media (max-width: 480px) {
+      .card-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🧊 Icebreaker Card Picker</h1>
+  <p>Pick a card, spark a conversation</p>
+</header>
+
+<!-- ══════════════════════════════ SETUP SCREEN ══════════════════════════════ -->
+<div id="screen-setup" class="screen active">
+  <div class="setup-card">
+    <h2>👥 Who's joining today?</h2>
+
+    <div class="input-row">
+      <input id="name-input" type="text" placeholder="Enter a participant's name…" maxlength="32" />
+      <button class="btn btn-primary" onclick="addPerson()">Add</button>
+    </div>
+
+    <div id="people-list" class="people-list">
+      <span id="empty-hint" style="color:var(--muted);font-size:0.85rem;align-self:center;">No participants yet — add some above!</span>
+    </div>
+
+    <div class="setup-footer">
+      <span class="count" id="count-label">0 participants</span>
+      <button id="start-btn" class="btn btn-primary btn-lg" onclick="startGame()" disabled>
+        Start Picking 🃏
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ PICK SCREEN ══════════════════════════════ -->
+<div id="screen-pick" class="screen">
+  <div class="turn-banner">
+    <div class="who">
+      <div id="turn-avatar" class="avatar-lg color-0"></div>
+      <div class="name-block">
+        <div class="label">Now picking</div>
+        <div class="name" id="turn-name">—</div>
+      </div>
+    </div>
+    <div class="progress-dots" id="progress-dots"></div>
+  </div>
+
+  <p class="deck-hint">Tap any face-down card to reveal your question ✨</p>
+
+  <div id="card-grid" class="card-grid"></div>
+</div>
+
+<!-- ══════════════════════════════ DONE SCREEN ══════════════════════════════ -->
+<div id="screen-done" class="screen">
+  <div class="done-screen">
+    <div class="trophy">🎉</div>
+    <h2>Everyone's got a question!</h2>
+    <p>Time to share — take turns answering your cards around the table.</p>
+    <div class="recap-list" id="recap-list"></div>
+    <button class="btn btn-primary btn-lg" onclick="restartGame()">Play Again 🔄</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ RESULT MODAL ══════════════════════════════ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="big-emoji" id="modal-emoji">💬</div>
+    <div class="picker-name" id="modal-picker">—</div>
+    <div class="question" id="modal-question">—</div>
+    <div class="hint">Discuss this with the group, then click <strong>Next</strong> to continue.</div>
+    <div class="modal-btns">
+      <button class="btn btn-primary btn-lg" onclick="closeModal()">Next Person ➜</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Questions ──────────────────────────────────────────────────────────────
+const QUESTIONS = [
+  { q: "What's something you learned this week that surprised you?", e: "🤔" },
+  { q: "If you could have dinner with anyone (living or dead), who would it be and why?", e: "🍽️" },
+  { q: "What's a skill you've always wanted to learn but haven't yet?", e: "🎯" },
+  { q: "What's the best piece of advice you've ever received?", e: "💡" },
+  { q: "If you could solve one world problem overnight, what would it be?", e: "🌍" },
+  { q: "What's something most people in this room don't know about you?", e: "🤫" },
+  { q: "What does your perfect weekend look like?", e: "🌅" },
+  { q: "What achievement are you most proud of in the last year?", e: "🏆" },
+  { q: "If you had an extra hour every day, how would you spend it?", e: "⏰" },
+  { q: "What's the most interesting place you've ever visited?", e: "✈️" },
+  { q: "What's something that never fails to make you smile?", e: "😊" },
+  { q: "What's one thing still on your bucket list?", e: "📋" },
+  { q: "If you could switch jobs for one day, what would you pick?", e: "💼" },
+  { q: "What book or movie has had the biggest impact on your life?", e: "📚" },
+  { q: "What's your go-to way to recharge after a tough week?", e: "🔋" },
+  { q: "What's a childhood dream you still think about?", e: "🌠" },
+  { q: "If you could live anywhere in the world, where would it be?", e: "🗺️" },
+  { q: "What's a belief you hold that most people might disagree with?", e: "🧠" },
+  { q: "What small thing has made you happy recently?", e: "✨" },
+  { q: "What's your number-one strategy for dealing with stress?", e: "🧘" },
+  { q: "Who has been the most influential person in your life so far?", e: "🌟" },
+  { q: "What's one goal you're actively working toward right now?", e: "🚀" },
+  { q: "What's the most memorable meal you've ever eaten?", e: "🍜" },
+  { q: "What advice would you give your younger self?", e: "⏪" },
+  { q: "What does success look like to you personally?", e: "🎖️" },
+  { q: "What's one thing you wish people understood better about you?", e: "💬" },
+  { q: "What project or side-hustle are you most excited about right now?", e: "⚡" },
+  { q: "What's one thing that keeps you motivated when things get hard?", e: "💪" },
+  { q: "What's the most adventurous thing you've ever done?", e: "🏔️" },
+  { q: "What does happiness mean to you in one sentence?", e: "❤️" },
+  { q: "If you could master any language instantly, which would you choose?", e: "🗣️" },
+  { q: "What's a habit that has changed your life for the better?", e: "📈" },
+  { q: "What's a topic you could talk about for hours without getting bored?", e: "🎙️" },
+  { q: "If you could be a professional athlete, what sport would you pick?", e: "⚽" },
+  { q: "What's the kindest thing a stranger has ever done for you?", e: "🤝" },
+  { q: "What's one misconception people often have about your job or field?", e: "🔍" },
+  { q: "What's something you're currently trying to get better at?", e: "📊" },
+  { q: "If you had to teach a class on any subject, what would it be?", e: "🎓" },
+  { q: "What's one thing you'd do differently if you were starting your career over?", e: "🔁" },
+  { q: "What's a movie or show you've rewatched more than once and why?", e: "🎬" },
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let people      = [];
+let turnIndex   = 0;
+let deck        = [];      // shuffled questions
+let picked      = [];      // { personIndex, questionIndex, cardSlotIndex }
+let pendingCard = null;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function colorClass(i) { return 'color-' + (i % 8); }
+
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── Setup ──────────────────────────────────────────────────────────────────
+function addPerson() {
+  const input = document.getElementById('name-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (people.includes(name)) { input.select(); return; }
+  people.push(name);
+  input.value = '';
+  input.focus();
+  renderPeopleList();
+}
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addPerson();
+});
+
+function removePerson(i) {
+  people.splice(i, 1);
+  renderPeopleList();
+}
+
+function renderPeopleList() {
+  const list  = document.getElementById('people-list');
+  const hint  = document.getElementById('empty-hint');
+  const count = document.getElementById('count-label');
+  const btn   = document.getElementById('start-btn');
+
+  if (people.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(hint);
+    count.textContent = '0 participants';
+    btn.disabled = true;
+    return;
+  }
+
+  list.innerHTML = people.map((name, i) => `
+    <div class="person-chip">
+      <div class="avatar ${colorClass(i)}">${initials(name)}</div>
+      ${name}
+      <button onclick="removePerson(${i})" title="Remove">×</button>
+    </div>
+  `).join('');
+
+  count.textContent = `${people.length} participant${people.length !== 1 ? 's' : ''}`;
+  btn.disabled = people.length < 1;
+}
+
+// ── Game start ─────────────────────────────────────────────────────────────
+function startGame() {
+  turnIndex = 0;
+  picked    = [];
+  deck      = shuffle(QUESTIONS);
+  // ensure enough cards: if more people than questions, repeat
+  while (deck.length < people.length) deck = [...deck, ...shuffle(QUESTIONS)];
+
+  buildCardGrid();
+  renderTurnBanner();
+  show('screen-pick');
+}
+
+function buildCardGrid() {
+  const TOTAL_CARDS = Math.max(people.length * 3, 15);
+  const grid = document.getElementById('card-grid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < TOTAL_CARDS; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'card-slot facedown';
+    slot.dataset.index = i;
+    slot.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-back">
+          <div class="card-back-icon">❄️</div>
+        </div>
+        <div class="card-face card-front">
+          <div class="q-icon" id="qi-${i}"></div>
+          <div class="q-text" id="qt-${i}"></div>
+          <div class="owner" id="qo-${i}"></div>
+        </div>
+      </div>`;
+    slot.addEventListener('click', () => onCardClick(i));
+    grid.appendChild(slot);
+  }
+}
+
+function renderTurnBanner() {
+  const person = people[turnIndex];
+  document.getElementById('turn-name').textContent = person;
+  const av = document.getElementById('turn-avatar');
+  av.textContent  = initials(person);
+  av.className    = `avatar-lg ${colorClass(turnIndex)}`;
+
+  const dots = document.getElementById('progress-dots');
+  dots.innerHTML = people.map((_, i) => {
+    const cls = i < turnIndex ? 'done' : i === turnIndex ? 'active' : '';
+    return `<span class="${cls}" title="${people[i]}"></span>`;
+  }).join('');
+}
+
+// ── Card click ─────────────────────────────────────────────────────────────
+function onCardClick(slotIndex) {
+  const slot = document.querySelector(`.card-slot[data-index="${slotIndex}"]`);
+  if (!slot.classList.contains('facedown')) return;   // already taken
+  if (pendingCard !== null) return;                    // modal is open
+
+  const qIndex = slotIndex % deck.length;
+  const q = deck[qIndex];
+
+  slot.classList.remove('facedown');
+  slot.classList.add('flipped', 'taken');
+  slot.removeEventListener('click', () => onCardClick(slotIndex));
+
+  document.getElementById(`qi-${slotIndex}`).textContent = q.e;
+  document.getElementById(`qt-${slotIndex}`).textContent  = q.q;
+  document.getElementById(`qo-${slotIndex}`).textContent  = people[turnIndex];
+
+  pendingCard = { slotIndex, qIndex, personIndex: turnIndex };
+
+  setTimeout(() => openModal(q, people[turnIndex]), 600);
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+function openModal(q, personName) {
+  document.getElementById('modal-emoji').textContent    = q.e;
+  document.getElementById('modal-picker').textContent   = personName + "'s card";
+  document.getElementById('modal-question').textContent = q.q;
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  picked.push(pendingCard);
+  pendingCard = null;
+
+  turnIndex++;
+  if (turnIndex >= people.length) {
+    setTimeout(showDone, 300);
+  } else {
+    renderTurnBanner();
+  }
+}
+
+// ── Done ───────────────────────────────────────────────────────────────────
+function showDone() {
+  const recap = document.getElementById('recap-list');
+  recap.innerHTML = picked.map(({ personIndex, qIndex }) => {
+    const person = people[personIndex];
+    const q      = deck[qIndex];
+    return `
+      <div class="recap-item">
+        <div class="avatar-sm ${colorClass(personIndex)}">${initials(person)}</div>
+        <div>
+          <div class="recap-q">${q.e}  ${q.q}</div>
+          <div class="recap-who">${person}</div>
+        </div>
+      </div>`;
+  }).join('');
+  show('screen-done');
+}
+
+function restartGame() {
+  people    = [];
+  renderPeopleList();
+  show('screen-setup');
+}
+</script>
+</body>
+</html>
